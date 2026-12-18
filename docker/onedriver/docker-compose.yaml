@@ -1,0 +1,21 @@
+services:
+  onedrive:
+    container_name: onedrive
+    image: yousong/test:onedriver
+    restart: unless-stopped
+    devices:
+      - /dev/fuse
+    cap_add:
+      - sys_admin
+    volumes:
+      - ./data/onedriver/cache:/cache
+      - ./data/onedriver/mnt:/mnt:shared
+    command:
+      - --cache-dir
+      - /cache
+      - --allow-other
+      - --uid
+      - '1000'
+      - --gid
+      - '1000'
+      - /mnt
