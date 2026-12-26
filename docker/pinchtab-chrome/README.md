@@ -52,6 +52,64 @@ services:
 
 `docker compose up -d`, then re-run the checklist against the deployed instance.
 
+## MCP client
+
+PinchTab exposes an MCP server over stdio via `pinchtab mcp`. The container
+already has the binary, config and server token under `/data/.pinchtab`, so the
+simplest setup is to run the MCP process **inside the running container** with
+`docker exec -i` — no local `pinchtab` install or token copy is needed.
+
+Always use `-i` (never `-t`) so stdin/stdout stay clean JSON-RPC. Add
+`--context <name>` before `exec` if the container is not in the current Docker
+context (the examples below use `--context default`).
+
+### OpenCode (`opencode.jsonc`)
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "pinchtab": {
+      "type": "local",
+      "command": [
+        "docker", "--context", "default", "exec", "-i",
+        "-e", "HOME=/data",
+        "-e", "PINCHTAB_CONFIG=/data/.pinchtab/config.json",
+        "pinchtab-chrome", "pinchtab", "mcp"
+      ],
+      "enabled": true
+    }
+  }
+}
+```
+
+The `-e` flags make `docker exec` find the same config the server uses; the
+token is read from that config, so it never needs to be stored in the client
+config.
+
+### Other MCP clients (Claude Desktop / Cursor / VS Code)
+
+For clients using the `mcpServers` shape, the equivalent is:
+
+```json
+{
+  "mcpServers": {
+    "pinchtab": {
+      "command": "docker",
+      "args": [
+        "--context", "default", "exec", "-i",
+        "-e", "HOME=/data",
+        "-e", "PINCHTAB_CONFIG=/data/.pinchtab/config.json",
+        "pinchtab-chrome", "pinchtab", "mcp"
+      ]
+    }
+  }
+}
+```
+
+For remote/tunneled use with a host-installed `pinchtab`, point it at the API
+instead: `PINCHTAB_TOKEN=<token> pinchtab --server http://<host>:9867 mcp`.
+
 ## Rollback
 
 Switch the service `image:` back to `yousong/test:pinchtab` (kept in
